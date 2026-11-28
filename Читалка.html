@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Читалка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12151b; --panel:#1a1e26; --line:#2a303b; --text:#cdd2da; --dim:#7d8695; --head:#eef1f5; --acc:#8fc3d1;
+  --fs:20px; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(18,21,27,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:760px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px}
+.pct{font-weight:800;font-size:28px;color:var(--head);min-width:3.4ch;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pct small{font-size:14px;color:var(--dim);font-weight:600;margin-left:1px}
+.meta{flex:1;min-width:0;font-size:13px;color:var(--dim);line-height:1.35}
+.meta b{display:block;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px;font-weight:600}
+.btn:hover{border-color:var(--acc)}
+.track{height:3px;background:var(--line)}
+.fill{height:100%;width:0;background:var(--acc)}
+
+/* reading */
+main{max-width:680px;margin:0 auto;padding:40px 22px 40vh}
+article{font-family:'Literata',Georgia,serif;font-size:var(--fs);line-height:1.75}
+article p{margin:0 0 .15em;text-indent:1.6em;text-wrap:pretty}
+article h2{font-family:'Manrope',sans-serif;font-weight:800;color:var(--head);font-size:1.5em;margin:2.6em 0 1.1em;text-indent:0;letter-spacing:-.01em}
+article h2 span{display:block;font-weight:600;font-size:.55em;color:var(--acc);margin-bottom:.3em}
+article h2 + p, article p.first{text-indent:0}
+
+/* start screen */
+.start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.start-in{width:100%;max-width:460px;text-align:center}
+.start h1{font-weight:800;font-size:clamp(40px,10vw,56px);line-height:1;margin:0 0 12px;color:var(--head);letter-spacing:-.035em}
+.start .lead{color:var(--dim);line-height:1.55;margin:0 auto 32px;max-width:36ch;font-size:15px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #3a4250;border-radius:18px;padding:34px 20px;cursor:pointer;background:var(--panel);transition:border-color .2s,background .2s}
+.drop.over,.drop:hover{border-color:var(--acc);background:#1d222b}
+.drop svg{width:34px;height:34px;stroke:var(--acc);fill:none;stroke-width:1.6;margin-bottom:6px}
+.drop b{color:var(--head);font-size:17px}
+.drop span{color:var(--dim);font-size:13.5px}
+.or{display:flex;align-items:center;gap:14px;color:var(--dim);font-size:13px;margin:22px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+textarea{display:block;width:100%;height:110px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--text);resize:none;text-align:left;font-size:14px}
+textarea::placeholder{color:var(--dim)}
+.btn.main{display:block;width:100%;margin-top:14px;padding:14px;font-size:16px;border-radius:14px;background:var(--acc);color:#0e1a1e;border-color:var(--acc);font-weight:800}
+.btn.main:hover{filter:brightness(1.08)}
+.note{margin-top:18px;color:var(--dim);font-size:12.5px;line-height:1.5}
+.hide{display:none!important}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);background:var(--panel);border-left:1px solid var(--line);z-index:50;transform:translateX(100%);transition:transform .25s;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 24px;overflow:auto}
+.drawer.on{transform:none}
+.drawer h3{margin:18px 0 10px;font-size:14px;color:var(--dim);font-weight:600}
+.sizes{display:flex;gap:8px;align-items:center}
+.sizes output{min-width:3.5ch;text-align:center;color:var(--head);font-weight:600}
+.toc a{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:8px;color:var(--text);text-decoration:none;font-size:15px;cursor:pointer}
+.toc a:hover{background:var(--bg)}
+.toc a.cur{color:var(--acc);font-weight:600}
+.toc a i{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="start" id="start">
+  <div class="start-in">
+    <h1>Читалка</h1>
+    <p class="lead">Откройте текст и читайте с процентами прогресса. Место, где остановились, запоминается.</p>
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-5m0 0-2 2m2-2 2 2"/></svg>
+      <b>Выбрать файл .txt</b>
+      <span>или перетащите его сюда</span>
+      <input type="file" id="file" accept=".txt,text/plain" class="hide">
+    </label>
+    <div class="or">или</div>
+    <textarea id="paste" placeholder="Вставьте текст сюда"></textarea>
+    <button class="btn main" id="go">Читать</button>
+    <p class="note">Текст остаётся на вашем устройстве и никуда не отправляется.</p>
+  </div>
+</section>
+
+<div id="reader" class="hide">
+  <header class="bar">
+    <div class="bar-in">
+      <div class="pct" id="pct">0<small>%</small></div>
+      <div class="meta"><b id="chap">Начало</b><span id="left"></span></div>
+      <button class="btn" id="menu" aria-label="Главы и настройки">Меню</button>
+    </div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+  </header>
+  <main><article id="text"></article></main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Главы и настройки">
+  <h3>Размер шрифта</h3>
+  <div class="sizes">
+    <button class="btn" id="minus" aria-label="Меньше">A−</button>
+    <output id="fsv">20</output>
+    <button class="btn" id="plus" aria-label="Больше">A+</button>
+  </div>
+  <h3>Главы</h3>
+  <nav class="toc" id="toc"></nav>
+  <h3>Текст</h3>
+  <button class="btn" id="reset">Загрузить другой текст</button>
+</aside>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY_TEXT='reader:text', KEY_POS='reader:pos', KEY_FS='reader:fs';
+  var chapters=[], words=0, fs=20, ticking=false;
+
+  function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function del(k){try{localStorage.removeItem(k)}catch(e){}}
+
+  function setFs(n){fs=Math.max(14,Math.min(34,n));document.documentElement.style.setProperty('--fs',fs+'px');$('fsv').textContent=fs;save(KEY_FS,String(fs));}
+  var sf=parseInt(load(KEY_FS),10); setFs(isNaN(sf)?20:sf);
+
+  function parse(raw){
+    var lines=raw.replace(/\r/g,'').split('\n'), paras=[], buf='';
+    var indented=lines.filter(function(l){return /^\s{2,}\S/.test(l)}).length > lines.length*0.05;
+    var blank=/\n\s*\n/.test(raw);
+    function flush(){if(buf.trim()){paras.push({t:buf.replace(/\s+/g,' ').trim()});}buf='';}
+    lines.forEach(function(l){
+      var s=l.trim();
+      if(/^\d{1,3}$/.test(s)){flush();paras.push({h:s});return;}
+      if(!s){flush();return;}
+      if(indented){ if(/^\s{2,}\S/.test(l)) flush(); buf+=' '+s; }
+      else if(blank){ buf+=' '+s; }
+      else { flush(); buf=s; flush(); }
+    });
+    flush();
+    return paras;
+  }
+
+  function render(raw){
+    var paras=parse(raw), art=$('text'), toc=$('toc'), html=[], n=0;
+    chapters=[]; words=0; toc.innerHTML='';
+    var afterHead=false;
+    paras.forEach(function(p){
+      if(p.h){n++;html.push('<h2 id="c'+n+'"><span>Глава '+p.h+'</span></h2>');chapters.push({id:'c'+n,name:'Глава '+p.h});afterHead=true;}
+      else{words+=p.t.split(' ').length;html.push('<p'+(afterHead?' class="first"':'')+'></p>');afterHead=false;}
+    });
+    art.innerHTML=html.join('');
+    var ps=art.querySelectorAll('p'), i=0;
+    paras.forEach(function(p){if(p.t){ps[i++].textContent=p.t;}});
+    chapters.forEach(function(c){
+      var a=document.createElement('a');a.dataset.id=c.id;a.innerHTML='<span>'+c.name+'</span><i></i>';
+      a.onclick=function(){closeDrawer();var el=$(c.id);if(el)el.scrollIntoView();};
+      toc.appendChild(a);
+    });
+    if(!chapters.length)toc.innerHTML='<span style="color:var(--dim);font-size:14px">Главы не найдены</span>';
+  }
+
+  function progress(){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var p=h>0?Math.min(1,Math.max(0,window.scrollY/h)):0;
+    var pc=Math.floor(p*100+ (p>=0.995?1:0)); if(pc>100)pc=100;
+    $('pct').innerHTML=pc+'<small>%</small>';
+    $('fill').style.width=(p*100)+'%';
+    var mins=Math.max(0,Math.round(words*(1-p)/200));
+    $('left').textContent=words? (mins>=60?Math.floor(mins/60)+' ч '+(mins%60)+' мин':mins+' мин')+' до конца':'';
+    var cur=null,heads=document.querySelectorAll('#text h2');
+    heads.forEach(function(h){if(h.getBoundingClientRect().top<120)cur=h;});
+    $('chap').textContent=cur?cur.firstChild.textContent:'Начало';
+    document.querySelectorAll('.toc a').forEach(function(a){
+      a.classList.toggle('cur',!!cur&&a.dataset.id===cur.id);
+      var el=$(a.dataset.id);
+      if(el&&h>0){a.lastChild.textContent=Math.round((el.offsetTop/document.documentElement.scrollHeight)*100)+'%';}
+    });
+    save(KEY_POS,String(p));
+  }
+  window.addEventListener('scroll',function(){
+    if(!ticking){ticking=true;requestAnimationFrame(function(){progress();ticking=false;});}
+  },{passive:true});
+  window.addEventListener('resize',progress);
+
+  function open(raw,restore){
+    if(!raw||!raw.trim())return;
+    render(raw);
+    $('start').classList.add('hide');$('reader').classList.remove('hide');
+    save(KEY_TEXT,raw);
+    var pos=restore?parseFloat(load(KEY_POS)):0;
+    requestAnimationFrame(function(){
+      var h=document.documentElement.scrollHeight-window.innerHeight;
+      document.documentElement.style.scrollBehavior='auto';
+      window.scrollTo(0,(isNaN(pos)?0:pos)*h);
+      document.documentElement.style.scrollBehavior='';
+      progress();
+    });
+  }
+
+  function readFile(f){
+    if(!f)return;
+    var r=new FileReader();r.onload=function(){del(KEY_POS);open(String(r.result),false);};r.readAsText(f,'utf-8');
+  }
+  $('file').addEventListener('change',function(e){readFile(e.target.files[0]);});
+  var drop=$('drop');
+  ['dragover','dragenter'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
+  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
+  drop.addEventListener('drop',function(e){readFile(e.dataTransfer.files[0]);});
+  $('go').onclick=function(){del(KEY_POS);open($('paste').value,false);};
+
+  function openDrawer(){$('drawer').classList.add('on');$('scrim').classList.add('on');}
+  function closeDrawer(){$('drawer').classList.remove('on');$('scrim').classList.remove('on');}
+  $('menu').onclick=openDrawer;$('scrim').onclick=closeDrawer;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer();});
+  $('minus').onclick=function(){setFs(fs-1);progress();};
+  $('plus').onclick=function(){setFs(fs+1);progress();};
+  $('reset').onclick=function(){del(KEY_TEXT);del(KEY_POS);closeDrawer();$('reader').classList.add('hide');$('start').classList.remove('hide');$('paste').value='';window.scrollTo(0,0);};
+
+  var saved=load(KEY_TEXT);
+  if(saved)open(saved,true);
+})();
+</script>
+</body>
+</html>
